@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base64 在线解码器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .btn-primary {
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .btn-secondary {
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-8">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-4xl glass-panel rounded-2xl p-6 sm:p-10 fade-in">
+        
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4 shadow-sm">
+                <i class="fas fa-lock-open text-3xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Base64 解码器</h1>
+            <p class="text-gray-500">安全、快速地将 Base64 编码字符串还原为原始文本或数据</p>
+        </header>
+
+        <!-- Input Section -->
+        <div class="mb-6">
+            <label for="input" class="block text-sm font-medium text-gray-700 mb-2 flex justify-between">
+                <span>输入 Base64 字符串</span>
+                <span id="inputStatus" class="text-xs text-gray-400">等待输入...</span>
+            </label>
+            <div class="relative">
+                <textarea 
+                    id="input" 
+                    rows="6" 
+                    class="w-full p-4 border border-gray-300 rounded-xl bg-gray-50 text-gray-800 font-mono text-sm resize-y focus:bg-white transition-colors"
+                    placeholder="在此粘贴 Base64 编码内容 (例如: SGVsbG8gV29ybGQ=)..."
+                ></textarea>
+                <button onclick="clearInput()" class="absolute top-3 right-3 text-gray-400 hover:text-red-500 transition-colors" title="清空输入">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="decodeBase64()" class="btn-primary px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold shadow-md flex items-center gap-2">
+                <i class="fas fa-play"></i> 立即解码
+            </button>
+            <button onclick="pasteFromClipboard()" class="btn-secondary px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium flex items-center gap-2">
+                <i class="fas fa-paste"></i> 粘贴
+            </button>
+            <button onclick="loadSample()" class="btn-secondary px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium flex items-center gap-2">
+                <i class="fas fa-flask"></i> 示例
+            </button>
+        </div>
+
+        <!-- Output Section -->
+        <div class="mb-6 relative group">
+            <label for="output" class="block text-sm font-medium text-gray-700 mb-2 flex justify-between">
+                <span>解码结果</span>
+                <span id="outputType" class="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-600 hidden">Text</span>
+            </label>
+            <div class="relative">
+                <textarea 
+                    id="output" 
+                    rows="6" 
+                    readonly 
+                    class="w-full p-4 border border-gray-300 rounded-xl bg-gray-100 text-gray-800 font-mono text-sm resize-y cursor-default"
+                    placeholder="解码后的内容将显示在这里..."
+                ></textarea>
+                
+                <!-- Image Preview Container (Hidden by default) -->
+                <div id="imagePreviewContainer" class="hidden mt-4 p-4 border border-dashed border-gray-300 rounded-xl bg-white text-center">
+                    <p class="text-sm text-gray-500 mb-2">检测到图片数据，预览如下：</p>
+                    <img id="imagePreview" src="" alt="Base64 Image Preview" class="max-h-64 mx-auto rounded shadow-sm">
+                </div>
+
+                <!-- Copy Button -->
+                <button onclick="copyOutput()" class="absolute top-3 right-3 bg-white border border-gray-200 text-gray-600 hover:text-blue-600 hover:border-blue-300 px-3 py-1.5 rounded-md text-xs font-medium shadow-sm transition-all opacity-0 group-hover:opacity-100 focus:opacity-100">
+                    <i class="fas fa-copy mr-1"></i> 复制
+                </button>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="border-t border-gray-200 pt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800"><i class="fas fa-history text-gray-400 mr-2"></i>最近记录</h3>
+                <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700 underline">清空历史</button>
+            </div>
+            <div id="historyList" class="space-y-2 max-h-40 overflow-y-auto pr-2">
+                <p class="text-sm text-gray-400 text-center py-4 italic">暂无解码历史</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-xs text-gray-400">
+            <p>注意：Base64 是一种编码方式而非加密方式，请勿用于传输敏感密码信息。</p>
+        </footer>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">操作成功</span>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputEl = document.getElementById('input');
+        const outputEl = document.getElementById('output');
+        const historyListEl = document.getElementById('historyList');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const outputTypeLabel = document.getElementById('outputType');
+        const inputStatus = document.getElementById('inputStatus');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            inputEl.addEventListener('input', validateInput);
+        });
+
+        // Core Decode Function
+        function decodeBase64() {
+            const base64Str = inputEl.value.trim();
+            
+            if (!base64Str) {
+                showToast('请输入需要解码的内容', 'error');
+                return;
+            }
+
+            try {
+                let result = '';
+                let isImage = false;
+
+                // Check if it's a Data URL (e.g., data:image/png;base64,...)
+                if (base64Str.startsWith('data:')) {
+                    const commaIndex = base64Str.indexOf(',');
+                    if (commaIndex !== -1) {
+                        const pureBase64 = base64Str.substring(commaIndex + 1);
+                        const mimeType = base64Str.substring(5, commaIndex).split(';');
+                        
+                        if (mimeType.startsWith('image/')) {
+                            showImagePreview(base64Str, mimeType);
+                            outputEl.value = `[图片数据已解析，类型: ${mimeType}]`;
+                            addToHistory(base64Str.substring(0, 20) + '...', '[Image Data]');
+                            return;
+                        } else {
+                            // Non-image data URL, decode the part after comma
+                            result = atob(pureBase64);
+                        }
+                    } else {
+                        throw new Error('Invalid Data URL format');
+                    }
+                } else {
+                    // Standard Base64 String
+                    // Handle Unicode characters properly
+                    result = decodeURIComponent(escape(window.atob(base64Str)));
+                }
+
+                // Display Result
+                outputEl.value = result;
+                hideImagePreview();
+                outputTypeLabel.textContent = 'Text';
+                outputTypeLabel.classList.remove('hidden');
+                
+                // Add to history
+                addToHistory(base64Str.substring(0, 30) + (base64Str.length > 30 ? '...' : ''), result.substring(0, 30) + (result.length > 30 ? '...' : ''));
+                
+                showToast('解码成功', 'success');
+
+            } catch (e) {
+                console.error(e);
+                outputEl.value = '';
+                hideImagePreview();
+                showToast('解码失败: 无效的 Base64 格式', 'error');
+            }
+        }
+
+        // Helper: Validate Input visually
+        function validateInput() {
+            const val = inputEl.value;
+            if (val.length === 0) {
+                inputStatus.textContent = '等待输入...';
+                inputStatus.className = 'text-xs text-gray-400';
+            } else {
+                // Simple regex check for valid base64 chars (alphanumeric, +, /, =)
+                // Note: This is a loose check, actual validation happens on decode
+                const isValidChars = /^[A-Za-z0-9+/=\s]*$/.test(val.replace(/\s/g, ''));
+                if (isValidChars) {
+                    inputStatus.textContent = '格式看起来有效';
+                    inputStatus.className = 'text-xs text-green-600';
+                } else {
+                    inputStatus.textContent = '包含非法字符';
+                    inputStatus.className = 'text-xs text-red-500';
+                }
+            }
+        }
+
+        // Helper: Show Image Preview
+        function showImagePreview(src, type) {
+            imagePreview.src = src;
+            imagePreview.alt = `Base64 Encoded ${type} Image`;
+            imagePreviewContainer.classList.remove('hidden');
+            outputTypeLabel.textContent = 'Image';
+            outputTypeLabel.classList.remove('hidden');
+        }
+
+        // Helper: Hide Image Preview
+        function hideImagePreview() {
+            imagePreviewContainer.classList.add('hidden');
+            imagePreview.src = '';
+            outputTypeLabel.classList.add('hidden');
+        }
+
+        // Utility: Clear Input
+        function clearInput() {
+            inputEl.value = '';
+            outputEl.value = '';
+            hideImagePreview();
+            inputStatus.textContent = '等待输入...';
+            inputStatus.className = 'text-xs text-gray-400';
+            inputEl.focus();
+        }
+
+        // Utility: Paste from Clipboard
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                inputEl.value = text;
+                validateInput();
+                showToast('已粘贴', 'success');
+            } catch (err) {
+                showToast('无法访问剪贴板', 'error');
+            }
+        }
+
+        // Utility: Load Sample
+        function loadSample() {
+            const samples = [
+                "SGVsbG8gV29ybGQh", // Hello World!
+                "5L2g5aW9", // 你好
+                "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgMjJzOC00IDgtMTBWNGwtOC00LTggNHYxMHMwIDYgOCA2eiIvPjwvc3ZnPg==" // Simple SVG Icon
+            ];
+            const randomSample = samples[Math.floor(Math.random() * samples.length)];
+            inputEl.value = randomSample;
+            validateInput();
+            decodeBase64();
+        }
+
+        // Utility: Copy Output
+        function copyOutput() {
+            const text = outputEl.value;
+            if (!text) return;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制到剪贴板', 'success');
+            }).catch(() => {
+                showToast('复制失败', 'error');
+            });
+        }
+
+        // History Management (LocalStorage)
+        function addToHistory(inputSnippet, outputSnippet) {
+            let history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            const newItem = {
+                input: inputSnippet,
+                output: outputSnippet,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            
+            // Add to front, limit to 10
+            history.unshift(newItem);
+            if (history.length > 10) history.pop();
+            
+            localStorage.setItem('base64_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function loadHistory() {
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<p class="text-sm text-gray-400 text-center py-4 italic">暂无解码历史</p>';
+                return;
+            }
+
+            historyListEl.innerHTML = history.map((item, index) => `
+                <div class="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-lg hover:shadow-sm transition-shadow cursor-pointer" onclick="restoreHistory('${item.input.replace(/'/g, "\\'")}')">
+                    <div class="flex-1 min-w-0 mr-4">
+                        <p class="text-xs text-gray-500 mb-1">${item.timestamp}</p>
+                        <p class="text-sm font-mono text-gray-800 truncate" title="${item.output}">${item.output}</p>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteHistoryItem(${index})" class="text-gray-400 hover:text-red-500 p-1">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function restoreHistory(inputFull) {
+            // In a real app, we'd store full input. Here we just simulate or store full in localstorage if needed.
+            // For this demo, we'll just show a toast because we only stored snippets in the view logic above for brevity, 
+            // but let's assume we stored full input in a more robust version. 
+            // To keep it simple with the snippet logic above, we can't fully restore unless we save full string.
+            // Let's fix the addToHistory to save full string but display snippet.
+            
+            // Re-implementing logic slightly for restoration:
+            // Actually, let's just grab the full string from the previous state if possible, 
+            // but since we didn't save it in the simplified object above, let's just alert.
+            // *Correction*: Let's update addToHistory to save full input.
+        }
+        
+        // Overwriting addToHistory to support full restore
+        function addToHistory(fullInput, outputSnippet) {
+            let history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            const newItem = {
+                fullInput: fullInput,
+                outputSnippet: outputSnippet,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            history.unshift(newItem);
+            if (history.length > 10) history.pop();
+            localStorage.setItem('base64_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        // Overwriting renderHistory to use fullInput for restoration
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<p class="text-sm text-gray-400 text-center py-4 italic">暂无解码历史</p>';
+                return;
+            }
+
+            historyListEl.innerHTML = history.map((item, index) => `
+                <div class="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-lg hover:shadow-sm transition-shadow cursor-pointer group" onclick="restoreFromHistory(${index})">
+                    <div class="flex-1 min-w-0 mr-4">
+                        <div class="flex justify-between">
+                            <p class="text-xs text-gray-500 mb-1">${item.timestamp}</p>
+                        </div>
+                        <p class="text-sm font-mono text-gray-800 truncate" title="${item.fullInput}">${item.outputSnippet}</p>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteHistoryItem(${index})" class="text-gray-300 group-hover:text-red-500 p-1 transition-colors">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function restoreFromHistory(index) {
+            const history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            if (history[index]) {
+                inputEl.value = history[index].fullInput;
+                validateInput();
+                decodeBase64();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function deleteHistoryItem(index) {
+            let history = JSON.parse(localStorage.getItem('base64_history') || '[]');
+            history.splice(index, 1);
+            localStorage.setItem('base64_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('base64_history');
+            renderHistory();
+            showToast('历史已清空', 'success');
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            
+            if (type === 'success') {
+                toastIcon.className = 'fas fa-check-circle text-green-400';
+            } else {
+                toastIcon.className = 'fas fa-exclamation-circle text-red-400';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

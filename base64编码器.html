@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base64 在线编码器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .btn-primary {
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+        .btn-secondary {
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background-color: #f3f4f6;
+        }
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .drag-active {
+            border-color: #8b5cf6 !important;
+            background-color: #f5f3ff !important;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-8">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-4xl glass-panel rounded-2xl p-6 sm:p-10 fade-in">
+        
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-100 text-purple-600 mb-4 shadow-sm">
+                <i class="fas fa-lock text-3xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Base64 编码器</h1>
+            <p class="text-gray-500">将文本或图片转换为 Base64 编码字符串</p>
+        </header>
+
+        <!-- Tabs for Input Type -->
+        <div class="flex justify-center mb-6">
+            <div class="bg-gray-100 p-1 rounded-lg inline-flex">
+                <button id="tabText" onclick="switchTab('text')" class="px-6 py-2 rounded-md text-sm font-medium transition-all bg-white text-purple-600 shadow-sm">
+                    <i class="fas fa-font mr-2"></i>文本编码
+                </button>
+                <button id="tabFile" onclick="switchTab('file')" class="px-6 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-700 transition-all">
+                    <i class="fas fa-image mr-2"></i>图片转Base64
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Section: Text -->
+        <div id="inputSectionText" class="mb-6">
+            <label for="inputText" class="block text-sm font-medium text-gray-700 mb-2">输入原始文本</label>
+            <div class="relative">
+                <textarea 
+                    id="inputText" 
+                    rows="6" 
+                    class="w-full p-4 border border-gray-300 rounded-xl bg-gray-50 text-gray-800 font-mono text-sm resize-y focus:bg-white transition-colors"
+                    placeholder="在此输入需要编码的文本 (支持中文)..."
+                ></textarea>
+                <button onclick="clearInput()" class="absolute top-3 right-3 text-gray-400 hover:text-red-500 transition-colors" title="清空输入">
+                    <i class="fas fa-times-circle"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Section: File (Hidden by default) -->
+        <div id="inputSectionFile" class="mb-6 hidden">
+            <label class="block text-sm font-medium text-gray-700 mb-2">选择图片文件</label>
+            <div id="dropZone" class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-purple-400 hover:bg-purple-50 transition-all">
+                <input type="file" id="fileInput" accept="image/*" class="hidden">
+                <div class="pointer-events-none">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                    <p class="text-gray-600 font-medium">点击上传或拖拽图片到此处</p>
+                    <p class="text-xs text-gray-400 mt-1">支持 JPG, PNG, GIF, SVG, WebP</p>
+                </div>
+            </div>
+            <div id="fileInfo" class="mt-3 hidden flex items-center justify-between bg-gray-50 p-3 rounded-lg border border-gray-200">
+                <span id="fileName" class="text-sm text-gray-700 truncate max-w-[200px]"></span>
+                <button onclick="clearFile()" class="text-red-500 hover:text-red-700 text-sm">
+                    <i class="fas fa-trash"></i> 移除
+                </button>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-4 justify-center mb-8">
+            <button onclick="encodeBase64()" class="btn-primary px-8 py-3 bg-purple-600 text-white rounded-lg font-semibold shadow-md flex items-center gap-2">
+                <i class="fas fa-cogs"></i> 立即编码
+            </button>
+            <button onclick="loadSample()" class="btn-secondary px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium flex items-center gap-2">
+                <i class="fas fa-flask"></i> 示例文本
+            </button>
+        </div>
+
+        <!-- Output Section -->
+        <div class="mb-6 relative group">
+            <label for="output" class="block text-sm font-medium text-gray-700 mb-2 flex justify-between">
+                <span>Base64 编码结果</span>
+                <span id="outputStats" class="text-xs text-gray-400">0 字符</span>
+            </label>
+            <div class="relative">
+                <textarea 
+                    id="output" 
+                    rows="6" 
+                    readonly 
+                    class="w-full p-4 border border-gray-300 rounded-xl bg-gray-100 text-gray-800 font-mono text-sm resize-y cursor-default break-all"
+                    placeholder="编码后的 Base64 字符串将显示在这里..."
+                ></textarea>
+                
+                <!-- Image Preview Container (Hidden by default) -->
+                <div id="imagePreviewContainer" class="hidden mt-4 p-4 border border-dashed border-gray-300 rounded-xl bg-white text-center">
+                    <p class="text-sm text-gray-500 mb-2">图片预览：</p>
+                    <img id="imagePreview" src="" alt="Image Preview" class="max-h-64 mx-auto rounded shadow-sm">
+                </div>
+
+                <!-- Copy Button -->
+                <button onclick="copyOutput()" class="absolute top-3 right-3 bg-white border border-gray-200 text-gray-600 hover:text-purple-600 hover:border-purple-300 px-3 py-1.5 rounded-md text-xs font-medium shadow-sm transition-all opacity-0 group-hover:opacity-100 focus:opacity-100">
+                    <i class="fas fa-copy mr-1"></i> 复制
+                </button>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="border-t border-gray-200 pt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800"><i class="fas fa-history text-gray-400 mr-2"></i>最近记录</h3>
+                <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700 underline">清空历史</button>
+            </div>
+            <div id="historyList" class="space-y-2 max-h-40 overflow-y-auto pr-2">
+                <p class="text-sm text-gray-400 text-center py-4 italic">暂无编码历史</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-xs text-gray-400">
+            <p>提示：Base64 编码会使数据体积增加约 33%。</p>
+        </footer>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3">
+            <i id="toastIcon" class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">操作成功</span>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputTextEl = document.getElementById('inputText');
+        const fileInputEl = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const outputEl = document.getElementById('output');
+        const outputStats = document.getElementById('outputStats');
+        const historyListEl = document.getElementById('historyList');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        
+        let currentMode = 'text'; // 'text' or 'file'
+        let currentFileDataUrl = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            setupDragAndDrop();
+        });
+
+        // Tab Switching
+        function switchTab(mode) {
+            currentMode = mode;
+            const tabText = document.getElementById('tabText');
+            const tabFile = document.getElementById('tabFile');
+            const sectionText = document.getElementById('inputSectionText');
+            const sectionFile = document.getElementById('inputSectionFile');
+
+            if (mode === 'text') {
+                tabText.className = "px-6 py-2 rounded-md text-sm font-medium transition-all bg-white text-purple-600 shadow-sm";
+                tabFile.className = "px-6 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-700 transition-all";
+                sectionText.classList.remove('hidden');
+                sectionFile.classList.add('hidden');
+            } else {
+                tabFile.className = "px-6 py-2 rounded-md text-sm font-medium transition-all bg-white text-purple-600 shadow-sm";
+                tabText.className = "px-6 py-2 rounded-md text-sm font-medium text-gray-500 hover:text-gray-700 transition-all";
+                sectionFile.classList.remove('hidden');
+                sectionText.classList.add('hidden');
+            }
+            // Clear output when switching
+            outputEl.value = '';
+            hideImagePreview();
+            updateStats();
+        }
+
+        // Core Encode Function
+        function encodeBase64() {
+            if (currentMode === 'text') {
+                encodeText();
+            } else {
+                encodeFile();
+            }
+        }
+
+        function encodeText() {
+            const text = inputTextEl.value;
+            if (!text) {
+                showToast('请输入需要编码的文本', 'error');
+                return;
+            }
+
+            try {
+                // Handle Unicode characters (Chinese, emojis, etc.)
+                // btoa only works with Latin1 characters, so we must escape UTF-8 first
+                const base64 = btoa(unescape(encodeURIComponent(text)));
+                
+                outputEl.value = base64;
+                hideImagePreview();
+                updateStats();
+                addToHistory(text.substring(0, 20) + (text.length > 20 ? '...' : ''), base64.substring(0, 20) + '...');
+                showToast('编码成功', 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('编码失败: ' + e.message, 'error');
+            }
+        }
+
+        function encodeFile() {
+            if (!currentFileDataUrl) {
+                showToast('请先选择一张图片', 'error');
+                return;
+            }
+
+            // For files, the Data URL is already a form of base64 representation usually
+            // But users often want just the base64 part or the full data URI.
+            // We will output the full Data URI as it's most useful for web dev.
+            outputEl.value = currentFileDataUrl;
+            
+            // Show preview
+            imagePreview.src = currentFileDataUrl;
+            imagePreviewContainer.classList.remove('hidden');
+            updateStats();
+            
+            addToHistory(fileName.textContent, '[Image Data]');
+            showToast('图片编码完成', 'success');
+        }
+
+        // File Handling Logic
+        function setupDragAndDrop() {
+            dropZone.addEventListener('click', () => fileInputEl.click());
+            
+            fileInputEl.addEventListener('change', handleFileSelect);
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-active'), false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-active'), false);
+            });
+
+            dropZone.addEventListener('drop', handleDrop, false);
+        }
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                handleFiles(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length) {
+                handleFiles(e.target.files[0]);
+            }
+        }
+
+        function handleFiles(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast('请选择图片文件', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentFileDataUrl = e.target.result;
+                fileName.textContent = `${file.name} (${formatBytes(file.size)})`;
+                fileInfo.classList.remove('hidden');
+                // Auto encode on file select for better UX
+                encodeBase64();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearFile() {
+            fileInputEl.value = '';
+            currentFileDataUrl = null;
+            fileInfo.classList.add('hidden');
+            outputEl.value = '';
+            hideImagePreview();
+            updateStats();
+        }
+
+        // Utility Functions
+        function clearInput() {
+            inputTextEl.value = '';
+            outputEl.value = '';
+            hideImagePreview();
+            updateStats();
+            inputTextEl.focus();
+        }
+
+        function hideImagePreview() {
+            imagePreviewContainer.classList.add('hidden');
+            imagePreview.src = '';
+        }
+
+        function updateStats() {
+            const len = outputEl.value.length;
+            outputStats.textContent = `${len} 字符`;
+        }
+
+        function loadSample() {
+            if (currentMode !== 'text') {
+                switchTab('text');
+            }
+            const samples = [
+                "Hello World!",
+                "你好，世界！",
+                "Base64 是一种基于 64 个可打印字符来表示二进制数据的表示方法。",
+                "JSON: {\"name\": \"Base64 Encoder\", \"version\": 1.0}"
+            ];
+            const randomSample = samples[Math.floor(Math.random() * samples.length)];
+            inputTextEl.value = randomSample;
+            encodeBase64();
+        }
+
+        function copyOutput() {
+            const text = outputEl.value;
+            if (!text) return;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('已复制到剪贴板', 'success');
+            }).catch(() => {
+                showToast('复制失败', 'error');
+            });
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (!+bytes) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+        }
+
+        // History Management
+        function addToHistory(inputSnippet, outputSnippet) {
+            let history = JSON.parse(localStorage.getItem('base64_encode_history') || '[]');
+            const newItem = {
+                input: inputSnippet,
+                output: outputSnippet,
+                timestamp: new Date().toLocaleTimeString(),
+                mode: currentMode
+            };
+            history.unshift(newItem);
+            if (history.length > 10) history.pop();
+            localStorage.setItem('base64_encode_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function loadHistory() {
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('base64_encode_history') || '[]');
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<p class="text-sm text-gray-400 text-center py-4 italic">暂无编码历史</p>';
+                return;
+            }
+
+            historyListEl.innerHTML = history.map((item, index) => `
+                <div class="flex items-center justify-between p-3 bg-white border border-gray-100 rounded-lg hover:shadow-sm transition-shadow cursor-pointer" onclick="restoreHistory('${item.input.replace(/'/g, "\\'")}', '${item.mode}')">
+                    <div class="flex-1 min-w-0 mr-4">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs px-2 py-0.5 rounded ${item.mode === 'text' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'}">${item.mode === 'text' ? '文本' : '图片'}</span>
+                            <p class="text-xs text-gray-400">${item.timestamp}</p>
+                        </div>
+                        <p class="text-sm font-mono text-gray-800 truncate" title="${item.input}">${item.input}</p>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteHistoryItem(${index})" class="text-gray-400 hover:text-red-500 p-1">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function restoreHistory(input, mode) {
+            if (mode === 'text') {
+                switchTab('text');
+                inputTextEl.value = input;
+                encodeBase64();
+            } else {
+                showToast('图片历史暂不支持一键恢复，请重新上传', 'error');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteHistoryItem(index) {
+            let history = JSON.parse(localStorage.getItem('base64_encode_history') || '[]');
+            history.splice(index, 1);
+            localStorage.setItem('base64_encode_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('base64_encode_history');
+            renderHistory();
+            showToast('历史已清空', 'success');
+        }
+
+        // Toast Notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMessage.textContent = message;
+            
+            if (type === 'success') {
+                toastIcon.className = 'fas fa-check-circle text-green-400';
+            } else {
+                toastIcon.className = 'fas fa-exclamation-circle text-red-400';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
